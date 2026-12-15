@@ -1,0 +1,4 @@
+host,email,phone,emailSource,phoneSource,directoryFields,pages
+cedar.example,hello@cedar.example,2025550147,https://cedar.example/contact,https://cedar.example/contact,,3
+stone.example,,2025550154,,https://directory.example/stone,phone,2
+fern.example,info@fern.example,,https://fern.example/about,,,4

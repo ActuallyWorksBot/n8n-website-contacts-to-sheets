@@ -1,0 +1,368 @@
+{
+  "name": "Find business emails and US phones from websites with Apify and Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Find business contacts with Apify and Google Sheets\n\n### How it works\nRun a list of websites manually. The workflow checks each domain once per batch and appends new matches to a Contacts tab. Review each source and any directory fields before use. This workflow sends no messages.\n\n### Setup steps\n1. Share a new, dedicated Google spreadsheet as **Editor** with this service account. It can edit the entire file.\n\nsheets-export@sheets-export-517421.iam.gserviceaccount.com\n\n2. Create a **Header Auth** credential in n8n. Set the header name to **Authorization** and its value to **Bearer** followed by a space and your Apify token. Select it in all three HTTP nodes. Keep secrets out of the JSON.\n\n3. In **Paste websites and sheet**, enter the sheet URL and 10–100 business websites, one per line. Run promptly after sharing. The first export creates a hidden **Apify access** tab to bind the sheet to your Apify account.\n\n### Usage and cost\nFree template, two paid Apify Actors by ActuallyWorks. At listed rates 100 matches and 100 new rows cost $0.07505 including the export start fee, excluding n8n hosting. Repeat searches still cost money.\n\n### Customization\nChange the destination tab in **Append new contacts** or adjust the exported columns. Keep **host** for duplicate detection. Remove sharing when finished.",
+        "width": 560,
+        "height": 1000
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -176
+      ],
+      "id": "09e6b449-6dd1-4de6-b0f3-39e7687da70d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Prepare the list\nEnter a Google Sheet URL and 10–100 distinct websites. The workflow checks the format and removes duplicate domains before starting a search.",
+        "width": 672,
+        "height": 368,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -128
+      ],
+      "id": "1040c3fa-4d35-4cab-9479-6399ff6901bb",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Find public contacts\nCheck the existing search until it finishes. If a request times out, check Apify Runs before retrying to avoid a second paid search.",
+        "width": 672,
+        "height": 640,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -128
+      ],
+      "id": "73f956e9-13e4-4600-a0b8-13d22dbcad30",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Export matches\nAppend new hosts only. Check sources and review the summary. Run one batch at a time.",
+        "width": 512,
+        "height": 400,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -224
+      ],
+      "id": "c472c34f-ddd5-4de7-a3b4-b8f8ceef8949",
+      "name": "Sticky Note3"
+    },
+    {
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "47f1c88d-ebbb-429a-8b22-1d86dd3de92b",
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste websites and sheet",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "0787ef3a-91f5-428b-81ec-0167aaa19770",
+      "position": [
+        240,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12943ced-2676-4e0b-aab1-2e4399703170",
+              "name": "spreadsheet",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "3e12eef9-a47f-45b3-b09b-1e01f05d5a2a",
+              "name": "websites",
+              "type": "string",
+              "value": "www.bicycletherapy.com\nbackinactionbikes.com\nroscoevillagebikes.com\nhayashisushiphilly.com\nwww.hommalichicago.com\noffbeatbikes.com\neatjustus.com\nwww.hudsonandnashsd.com\ncorondental.com\nclearydental.com"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check websites and sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "df0229ed-40d1-4395-9b67-efffd5af647d",
+      "position": [
+        480,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const {spreadsheet,websites}=$input.first().json;\r\nconst sheet=String(spreadsheet||'').trim().match(/^https:\\/\\/docs\\.google\\.com\\/spreadsheets\\/d\\/([A-Za-z0-9_-]{25,120})(?:[/?#].*)?$/);\r\nif(!sheet || sheet[1]==='1hKXRqfXB6TX54hSmLGc4h11tgxfIOXe4Z0IUQdJGMZw') throw new Error('Paste your own Google Sheets link. Share the sheet with the export service as Editor first.');\r\nconst domains=new Set();\r\nfor(const entry of String(websites||'').split(/[\\n,;]+/)){\r\n const text=entry.trim().toLowerCase();\r\n if(!text) continue;\r\n const host=text.replace(/^https?:\\/\\//,'').split(/[/?#]/)[0].replace(/\\.$/,'').replace(/^www\\./,'');\r\n if(host.length>253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(host) || /\\.(?:local|internal|invalid|test|example|localhost|lan|home|onion)$/.test(host)) throw new Error('Check website entry '+(domains.size+1)+'. Use public website domains without port numbers or credentials.');\r\n domains.add(host);\r\n}\r\nif(domains.size<10||domains.size>100) throw new Error('Enter 10–100 distinct websites. Found '+domains.size+' after removing duplicates.');\r\nreturn [{json:{websites:[...domains],spreadsheet:'https://docs.google.com/spreadsheets/d/'+sheet[1]}}];\r"
+      }
+    },
+    {
+      "name": "Start website search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "863f1f5a-5fc9-4e17-963d-102c3d31ca3c",
+      "position": [
+        720,
+        80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/actuallyworks~aw-site-test-d408211ef7/runs?waitForFinish=45&maxTotalChargeUsd=0.065&timeout=240&restartOnError=false",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { websites: $json.websites } }}",
+        "options": {
+          "timeout": 75000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Check run status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "beab6daf-fb82-41ab-826d-4139cf52f526",
+      "position": [
+        960,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const data=$input.first().json.data;\r\nif(!data||!/^[A-Za-z0-9]{17}$/.test(data.id||'')) throw new Error('No valid Apify run ID. Check the last run in Apify before trying again.');\r\nconst done=data.status==='SUCCEEDED';\r\nconst link='https://console.apify.com/actors/runs/'+data.id;\r\nif(!done && !['RUNNING','READY'].includes(data.status)) throw new Error('Website search ended with '+data.status+'. No export started. See '+link);\r\nif(!done && $runIndex>=6) throw new Error('The search is taking too long. Check the existing run before restarting. '+link);\r\nif(done && !/^[A-Za-z0-9]{17}$/.test(data.defaultDatasetId||'')) throw new Error('No dataset returned. Check '+link);\r\nreturn [{json:{done,runId:data.id,datasetId:data.defaultDatasetId||''}}];\r"
+      }
+    },
+    {
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "546f5a4c-01dc-4682-9c24-c04d92f5bd5a",
+      "position": [
+        1200,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a631489f-c2ad-4ad6-8cf8-d5e2326197b3",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Wait for this run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "89c6c50e-c134-42d2-bb7e-45a99cf0785a",
+      "position": [
+        1080,
+        340
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.runId }}?waitForFinish=45",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 75000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Append new contacts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "5edcecb8-b19b-42e1-b82d-198f6a6a3731",
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/actuallyworks~google-sheets-import-export/run-sync?maxTotalChargeUsd=0.01005&timeout=240&restartOnError=false",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { spreadsheet: $('Check websites and sheet').first().json.spreadsheet, datasetId: $json.datasetId, mode: 'append', sheetName: 'Contacts', uniqueKey: 'host', columns: ['host','email','phone','emailSource','phoneSource','directoryFields','pages'] } }}",
+        "options": {
+          "timeout": 310000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Export summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "814ac24c-df17-42b7-abea-2c5ba849009c",
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out=$input.first().json;\r\nif(!Number.isInteger(out.written)||!Number.isInteger(out.skipped)||out.stoppedEarly) throw new Error('Export incomplete. Check the Contacts tab and Apify run before restarting.');\r\nconst submitted=$('Check websites and sheet').first().json.websites.length;\r\nreturn [{json:{submitted,matched:out.written+out.skipped,added:out.written,alreadyInSheet:out.skipped,unmatched:submitted-out.written-out.skipped,sheet:out.sheetUrl,tab:out.tab,review:'Check the source links and directoryFields before using contacts.'}}];\r"
+      }
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Paste websites and sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste websites and sheet": {
+      "main": [
+        [
+          {
+            "node": "Check websites and sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check websites and sheet": {
+      "main": [
+        [
+          {
+            "node": "Start website search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start website search": {
+      "main": [
+        [
+          {
+            "node": "Check run status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check run status": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Append new contacts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for this run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append new contacts": {
+      "main": [
+        [
+          {
+            "node": "Export summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for this run": {
+      "main": [
+        [
+          {
+            "node": "Check run status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
